@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>SFCもみじ饅頭育成 - お掃除ペナルティ追加版</title>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+    <style>
+        body { background: #1a1a1a; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; font-family: 'DotGothic16', sans-serif; }
+        .viewport-lock { position: relative; width: 500px; height: 500px; }
+        .device-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url("image_28.jpg"); background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 1; }
+        .screen-overlay { position: absolute; top: 48.45%; left: 50.1%; width: 142px; height: 120px; transform: translate(-50%, -50%); background: #cbd8b1; border-radius: 2px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5); overflow: hidden; z-index: 5; }
+        .status { position: absolute; top: 5px; font-size: 14px; color: #445533; width: 100%; text-align: center; z-index: 30; transform: scaleX(0.9); white-space: nowrap;}
+        
+        .pet-container { position: absolute; top: 30px; left: 31px; width: 80px; height: 80px; display: flex; justify-content: center; align-items: center; transition: left 0.8s ease-in-out; z-index: 10; }
+        #pet-pic { width: 100%; height: 100%; image-rendering: pixelated; background-size: contain; background-repeat: no-repeat; background-position: center; transition: transform 0.2s linear, opacity 0.1s; }
+        .walk-hop { animation: walk-hop-anim 0.8s ease-in-out infinite; }
+        @keyframes walk-hop-anim { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        #pet-pic.evolving-blink { filter: brightness(0) invert(1) drop-shadow(0 0 10px #fff) !important; }
+        .evolve-scale { transform: scale(3) !important; opacity: 0; transition: transform 0.3s, opacity 0.3s !important;}
+
+        .inv-btn { position: absolute; width: 45px; height: 45px; border-radius: 50%; background: transparent; cursor: pointer; border: none; z-index: 60; transform: translate(-50%, -50%); outline: none; }
+        #btn-feed { top: 355px; left: 200px; }
+        #btn-play { top: 372px; left: 250px; }
+        #btn-clean { top: 355px; left: 305px; }
+
+        #food-item { position: absolute; width: 32px; height: 32px; background: linear-gradient(#1a1a1a, #1a1a1a) 35% 70%/30% 30% no-repeat, linear-gradient(#fff, #fff) 15% 35%/70% 50% no-repeat, linear-gradient(#fff, #fff) 35% 15%/30% 70% no-repeat; image-rendering: pixelated; top: -50px; opacity: 0; z-index: 20; left: 50%; transform: translateX(-50%); }
+        .food-animation { animation: food-process 1.5s forwards; }
+        @keyframes food-process { 0% { top: -20px; opacity: 0; } 50% { top: 30px; opacity: 1; } 100% { top: 30px; opacity: 0; } }
+        
+        #comp-hand { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 30px; z-index: 40; opacity: 0; }
+        #j-guide { position: absolute; bottom: 8px; width: 100%; display: none; justify-content: center; gap: 15px; background: rgba(0,0,0,0.1); padding: 2px 0; z-index: 45; font-size: 14px; color: #445533; }
+        
+        .mold { position: absolute; width: 20px; height: 20px; image-rendering: pixelated; z-index: 4; display: none; border-radius: 2px; transition: transform 0.4s ease-in, opacity 0.4s ease-in; }
+        .mold.green { background: linear-gradient(#7fa88c, #7fa88c) 20% 20%/40% 40% no-repeat, linear-gradient(#4a7055, #4a7055) 50% 60%/50% 30% no-repeat, linear-gradient(#3b5944, #3b5944) 70% 30%/30% 40% no-repeat; }
+        .mold.red { background: linear-gradient(#ff6b6b, #ff6b6b) 20% 20%/40% 40% no-repeat, linear-gradient(#c92a2a, #c92a2a) 50% 60%/50% 30% no-repeat, linear-gradient(#a61e1e, #a61e1e) 70% 30%/30% 40% no-repeat; filter: drop-shadow(0 0 2px #ff0000); }
+        .swept { transform: translateX(-150px) rotate(-90deg); opacity: 0; }
+        
+        #deer-herd {
+            position: absolute;
+            top: 70px;
+            left: 150px;
+            font-size: 40px;
+            white-space: nowrap;
+            z-index: 55;
+            display: none;
+            pointer-events: none;
+        }
+        .deer-run { display: block !important; animation: deer-run-anim 5s linear forwards; }
+        @keyframes deer-run-anim { 0% { left: 150px; } 100% { left: -150px; } }
+
+        #gameover-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(40, 50, 30, 0.95); color: #cbd8b1; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; text-align: center; }
+        #gameover-screen p { margin: 0 0 3px 0; font-size: 10px; }
+        #record-text { font-size: 10px; margin: 0 0 6px 0; color: #fff; line-height: 1.2; font-weight: bold; }
+        .score-num { color: #ffd700; font-size: 14px; text-shadow: 1px 1px 0 #000; }
+        #gameover-screen button { cursor: pointer; font-family: inherit; padding: 3px 8px; border-radius: 4px; border: 1px solid #445533; background: #cbd8b1; color: #445533; font-size: 10px; }
+    </style>
+</head>
+<body onclick="initAudio()">
+<div class="viewport-lock">
+    <div class="device-container">
+        <div class="screen-overlay">
+            <div id="mold-0" class="mold" style="top: 80px; left: 10px;"></div>
+            <div id="mold-1" class="mold" style="top: 85px; left: 110px;"></div>
+            <div id="mold-2" class="mold" style="top: 90px; left: 35px;"></div>
+            <div id="mold-3" class="mold" style="top: 75px; left: 85px;"></div>
+            <div id="mold-4" class="mold" style="top: 95px; left: 65px;"></div>
+            <div id="mold-5" class="mold" style="top: 70px; left: 50px;"></div>
+            
+            <div id="gameover-screen">
+                <p>カビがはえた…</p>
+                <div id="record-text"></div>
+                <button onclick="location.reload()">やりなおす</button>
+            </div>
+            
+            <div class="status">おなか:<span id="h">100</span> LOVE:<span id="s">100</span></div>
+            <div id="comp-hand">✊</div>
+            
+            <div id="deer-herd">🦌🦌🦌🦌🦌</div>
+
+            <div id="pet-mover" class="pet-container walk-hop">
+                <div id="food-item"></div>
+                <div id="pet-pic"></div>
+            </div>
+            <div id="j-guide">✊ ✌️ 🖐️</div>
+        </div>
+        <button id="btn-feed" onmousedown="handleBtn(0)" class="inv-btn"></button>
+        <button id="btn-play" onmousedown="handleBtn(1)" class="inv-btn"></button>
+        <button id="btn-clean" onmousedown="handleBtn(2)" class="inv-btn"></button>
+    </div>
+</div>
+
+<script>
+    const petPic = document.getElementById('pet-pic');
+    const petMover = document.getElementById('pet-mover');
+    const compDisplay = document.getElementById('comp-hand');
+    const foodItem = document.getElementById('food-item');
+    const jGuide = document.getElementById('j-guide');
+    const deerEl = document.getElementById('deer-herd');
+    
+    let hunger = 100, love = 100, mode = 'normal', isDead = false, moldCount = 0;
+    let startTime = Date.now(), audioCtx = null;
+    let currentStage = 'azuki', petPosX = 31;
+    let moldHealth = [0,0,0,0,0,0];
+    let isDeerPassing = false; 
+
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    function playSound(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'kira') {
+            [880, 1100, 1320, 1760, 2200].forEach((f, i) => {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.05, audioCtx.currentTime + i * 0.05);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.05 + 0.3);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(audioCtx.currentTime + i * 0.05); o.stop(audioCtx.currentTime + i * 0.05 + 0.3);
+            });
+        } else if (type === 'win') {
+            [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = 'square'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.04, audioCtx.currentTime + i * 0.1);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.1 + 0.2);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(audioCtx.currentTime + i * 0.1); o.stop(audioCtx.currentTime + i * 0.1 + 0.2);
+            });
+        } else if (type === 'lose') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'evolve_tick') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        } else if (type === 'mold') {
+            osc.type = 'square'; osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        } else {
+            let f = typeof type === 'number' ? type : 440;
+            osc.type = 'square'; osc.frequency.value = f;
+            gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        }
+    }
+
+    function updatePetImage(isClosed = false) {
+        if (isDead) return;
+        let suffix = isClosed ? "_close.png" : "_open.png";
+        petPic.style.backgroundImage = `url('${currentStage + suffix}')`;
+    }
+
+    function updateConditionColor() {
+        if (isDead || mode === 'evolving') return;
+        const minStat = Math.min(hunger, love);
+        if (minStat <= 40) {
+            const factor = 40 - minStat; 
+            const hue = factor * 2; 
+            const sat = 100 - factor; 
+            const bri = 100 - factor * 0.5; 
+            petPic.style.filter = `hue-rotate(${hue}deg) saturate(${sat}%) brightness(${bri}%)`;
+        } else {
+            petPic.style.filter = ''; 
+        }
+    }
+
+    function wander() {
+        if (mode !== 'normal' || isDead) return;
+        const action = Math.random();
+        const isFaceForward = (currentStage === 'chara' || currentStage === 'kajirare' || currentStage === 'momijiyaki');
+        if (action < 0.4) {
+            petPosX = Math.max(0, petPosX - 20);
+            if (!isFaceForward) petPic.style.transform = "scaleX(-1)";
+        } else if (action < 0.8) {
+            petPosX = Math.min(62, petPosX + 20);
+            if (!isFaceForward) petPic.style.transform = "scaleX(1)";
+        }
+        if (isFaceForward) petPic.style.transform = "scaleX(1)";
+        petMover.style.left = petPosX + "px";
+    }
+
+    function checkEvolution() {
+        if (mode === 'evolving' || isDead) return;
+        const elapsed = (Date.now() - startTime) / 1000;
+        if (currentStage === 'azuki' && elapsed > 60) {
+            startEvolveSequence('anko');
+        } else if (currentStage === 'anko' && elapsed > 120) {
+            if (hunger >= 70 && love >= 70) {
+                startEvolveSequence('chara');
+            } else if (hunger >= 80 && love >= 50 && love <= 69) {
+                startEvolveSequence('momijiyaki');
+            } else {
+                startEvolveSequence('kajirare');
+            }
+        }
+    }
+
+    function startEvolveSequence(nextStage) {
+        mode = 'evolving';
+        petMover.classList.remove('walk-hop');
+        petPic.style.filter = ''; 
+        let count = 0;
+        const interval = setInterval(() => {
+            petPic.classList.toggle('evolving-blink');
+            playSound('evolve_tick');
+            if (++count > 10) {
+                clearInterval(interval);
+                petMover.classList.add('evolve-scale');
+                playSound('kira'); 
+                setTimeout(() => {
+                    currentStage = nextStage;
+                    updatePetImage();
+                    petPic.classList.remove('evolving-blink');
+                    petMover.classList.remove('evolve-scale');
+                    petMover.classList.add('walk-hop');
+                    petPic.style.transform = "scaleX(1)"; 
+                    mode = 'normal';
+                    updateDisplay(); 
+                }, 300);
+            }
+        }, 150);
+    }
+
+    function triggerDeerHerd() {
+        isDeerPassing = true;
+        deerEl.classList.add('deer-run');
+        
+        let deerCount = 0;
+        const deerSoundInt = setInterval(() => {
+            if(deerCount > 10) clearInterval(deerSoundInt);
+            playSound(150); 
+            deerCount++;
+        }, 400);
+
+        setTimeout(() => {
+            isDeerPassing = false;
+            deerEl.classList.remove('deer-run');
+            clearInterval(deerSoundInt);
+        }, 5000);
+    }
+
+    function handleBtn(num) {
+        if (isDead || mode === 'evolving' || isDeerPassing) return; 
+        
+        if (mode === 'normal') {
+            if (num === 0) {
+                mode = 'action'; 
+                playSound(440);
+                foodItem.classList.remove('food-animation');
+                void foodItem.offsetWidth; 
+                foodItem.classList.add('food-animation');
+                
+                setTimeout(() => {
+                    if (hunger < 100) {
+                        hunger = Math.min(hunger + 10, 100);
+                        playSound(880); 
+                    } else {
+                        playSound(220); 
+                    }
+                    foodItem.classList.remove('food-animation');
+                    mode = 'normal'; 
+                    updateDisplay(); 
+                }, 1500);
+                
+            } else if (num === 1) { 
+                mode = 'janken'; jGuide.style.display = 'flex'; playSound(660);
+            } else if (num === 2) { 
+                if (moldCount > 0) {
+                    let cleanedAny = false;
+                    for(let i=0; i<6; i++) {
+                        let m = document.getElementById(`mold-${i}`);
+                        if (m.style.display === 'block') {
+                            moldHealth[i]--;
+                            if (moldHealth[i] <= 0) {
+                                m.classList.add('swept');
+                                setTimeout(() => { m.style.display = 'none'; m.classList.remove('swept'); }, 400);
+                                moldCount--;
+                                playSound(330);
+                            } else {
+                                m.classList.remove('red');
+                                m.classList.add('green');
+                                playSound(250);
+                            }
+                            cleanedAny = true;
+                            break; 
+                        }
+                    }
+                    if(!cleanedAny) {
+                        // ★追加：カビがないのに掃除ボタンを押したペナルティ
+                        playSound(220); 
+                        hunger = Math.max(hunger - 5, 0);
+                        love = Math.max(love - 5, 0);
+                    }
+                } else { 
+                    // ★追加：カビがない時に掃除したときのペナルティ
+                    playSound(220);
+                    hunger = Math.max(hunger - 5, 0);
+                    love = Math.max(love - 5, 0);
+                }
+            }
+        } else if (mode === 'janken') { resolveJanken(num); }
+        updateDisplay();
+    }
+
+    function resolveJanken(userHand) {
+        mode = 'lock';
+        const rand = Math.random();
+        let winProb, loseProb;
+        
+        if (love <= 39) { 
+            winProb = 0.70; loseProb = 0.10; 
+        } else {
+            const isStage2 = (currentStage === 'chara' || currentStage === 'kajirare' || currentStage === 'momijiyaki');
+            // ★修正：2進化後の勝率を 勝ち60% 負け15% (あいこ25%) に変更
+            winProb = isStage2 ? 0.60 : 0.50;
+            loseProb = isStage2 ? 0.15 : 0.30;
+        }
+        
+        let compHand = (rand < winProb) ? (userHand + 2) % 3 : (rand < winProb + loseProb) ? (userHand + 1) % 3 : userHand;
+        compDisplay.innerText = ['✊', '✌️', '🖐️'][compHand];
+        compDisplay.style.opacity = '1';
+        
+        const diff = (userHand - compHand + 3) % 3;
+        if (diff === 1) { love = Math.min(love + 10, 100); playSound('win'); } 
+        else if (diff === 2) { love = Math.max(love - 5, 0); playSound('lose'); }
+        else { playSound(440); }
+        
+        setTimeout(() => { compDisplay.style.opacity = '0'; jGuide.style.display = 'none'; mode = 'normal'; updateDisplay(); }, 1200);
+    }
+
+    function updateDisplay() {
+        document.getElementById('h').innerText = Math.floor(hunger);
+        document.getElementById('s').innerText = Math.floor(love);
+        updateConditionColor(); 
+        
+        // ★ペナルティで0になった場合の即時ゲームオーバー判定
+        if ((hunger <= 0 || love <= 0) && !isDead) {
+            triggerGameOver();
+        }
+    }
+
+    function triggerGameOver() {
+        isDead = true;
+        document.getElementById('gameover-screen').style.display = 'flex';
+        const survivedSeconds = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('record-text').innerHTML = `きろく<br><span class="score-num">${survivedSeconds.toLocaleString()}</span> びょう`;
+        petPic.style.filter = "grayscale(1) brightness(0.5)"; 
+        playSound('lose');
+    }
+
+    updatePetImage();
+    setInterval(wander, 2500);
+    
+    setInterval(() => {
+        if (isDead || mode !== 'normal') return;
+        updatePetImage(true);
+        setTimeout(() => updatePetImage(false), 200);
+    }, 4000);
+
+    setInterval(() => {
+        if (isDead || mode !== 'normal' || isDeerPassing) return;
+        
+        const isStage2 = (currentStage === 'chara' || currentStage === 'kajirare' || currentStage === 'momijiyaki');
+        let deerProb = isStage2 ? (1 / 10) : (1 / 20);
+
+        if (Math.random() < deerProb) {
+            triggerDeerHerd();
+        }
+    }, 1000);
+
+    setInterval(() => {
+        if (isDead || mode === 'evolving') return;
+        const elapsed = (Date.now() - startTime) / 1000;
+        checkEvolution(); 
+        
+        let hungerLoss = 2;
+        let loveLoss = 2;
+        
+        for(let i=0; i<6; i++) {
+            if(document.getElementById(`mold-${i}`).style.display === 'block') {
+                loveLoss += (moldHealth[i] === 2 ? 3 : 1.5); 
+            }
+        }
+        
+        let moldProb = 0.15; 
+        if (currentStage === 'anko') { hungerLoss += 1; loveLoss += 1; moldProb = 0.20; } 
+        else if (currentStage === 'chara' || currentStage === 'kajirare' || currentStage === 'momijiyaki') {
+            const charaTime = Math.max(0, elapsed - 120);
+            const extraDebuff = Math.min(5, Math.floor(charaTime / 60));
+            hungerLoss += (2 + extraDebuff);
+            loveLoss += (2 + extraDebuff);
+            const extraMoldProb = Math.floor(charaTime / 30) * 0.02;
+            moldProb = Math.min(0.50, 0.30 + extraMoldProb);
+        }
+
+        if (hunger < 50) hungerLoss *= 1.5;
+        if (love < 50) loveLoss *= 1.5;
+
+        hunger = Math.max(hunger - hungerLoss, 0);
+        love = Math.max(love - loveLoss, 0);
+        
+        if (Math.random() < moldProb && moldCount < 6) {
+            for(let i=0; i<6; i++) {
+                let m = document.getElementById(`mold-${i}`);
+                if (m.style.display !== 'block') {
+                    m.classList.remove('green', 'red');
+                    const isStage2 = (currentStage === 'chara' || currentStage === 'kajirare' || currentStage === 'momijiyaki');
+                    if (isStage2 && Math.random() < 0.3) {
+                        m.classList.add('red');
+                        moldHealth[i] = 2;
+                    } else {
+                        m.classList.add('green');
+                        moldHealth[i] = 1;
+                    }
+                    m.style.display = 'block';
+                    moldCount++;
+                    playSound('mold');
+                    break;
+                }
+            }
+        }
+        
+        updateDisplay();
+    }, 3000);
+</script>
+</body>
+</html>
